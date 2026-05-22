@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Hiraya Brew — POS Terminal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body class="pos-page">
+
+<!-- HEADER -->
+<header>
+  <div class="header-left">
+    <a href="index.html" class="back-btn">&#8592; Back to Home</a>
+    <div class="pos-brand">Hiraya <em>Brew</em></div>
+  </div>
+  <div class="header-right">
+    <span class="header-badge">☕ POS Terminal</span>
+    <span class="clock" id="clock">—</span>
+  </div>
+</header>
+
+<!-- MAIN WRAPPER -->
+<div class="pos-wrapper">
+
+  <!-- MENU PANEL -->
+  <div class="menu-panel">
+    <div class="menu-header">
+      <div class="menu-header-row">
+        <h2>Menu</h2>
+        <span class="item-count" id="item-count">12 items</span>
+      </div>
+      <div class="search-row">
+        <div class="search-wrap">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" id="search" placeholder="Search menu..." />
+        </div>
+      </div>
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-cat="all">All Items</button>
+        <button class="tab" data-cat="hot">☕ Hot Coffee</button>
+        <button class="tab" data-cat="cold">🧊 Cold Drinks</button>
+        <button class="tab" data-cat="food">🍴 Food & Pastry</button>
+      </div>
+    </div>
+    <div class="menu-grid" id="menu-grid"></div>
+  </div>
+
+  <!-- ORDER PANEL -->
+  <div class="order-panel">
+    <div class="order-header">
+      <h2>Ordered Items</h2>
+    </div>
+    <div class="order-list" id="order-list">
+      <p class="order-empty">No items yet.<br/>Add from the menu.</p>
+    </div>
+    <div class="order-footer">
+      <div class="total-row">
+        <span class="total-label">Total:</span>
+        <span class="total-val" id="total">₱0</span>
+      </div>
+      <div class="change-info" id="change-info"></div>
+      <input type="number" class="amount-input" id="amount" placeholder="Enter the amount here" min="0" />
+      <div class="footer-btns">
+        <button class="clear-btn" id="clear-btn">Clear</button>
+        <button class="pay-btn" id="pay-btn">Pay!</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RECEIPT MODAL -->
+<div class="overlay" id="modal">
+  <div class="receipt-box">
+    <div class="r-head">
+      <div class="r-brand">Hiraya <em>Brew</em></div>
+      <div class="r-sub">📍 Dasmariñas, Cavite &nbsp;·&nbsp; Mon–Sun 7AM–10PM</div>
+      <div class="r-dt" id="r-dt"></div>
+    </div>
+    <div class="r-items" id="r-items"></div>
+    <hr class="r-divider"/>
+    <div class="r-totals" id="r-totals"></div>
+    <div class="r-footer">
+      "Sip your dreams, savor the moment." 🌿<br/>
+      Thank you for visiting Hiraya Brew!
+    </div>
+    <div class="r-actions">
+      <button class="r-print" onclick="window.print()">🖨 Print Receipt</button>
+      <button class="r-close" id="close-modal">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+const MENU = [
+  // ── HOT COFFEE ──
+  {
+    id: 1, name: 'Barako Latte', price: 165, cat: 'hot',
+    img: 'https://images.unsplash.com/photo-1541167760496-1628856ab772?auto=format&fit=crop&w=400&h=220&q=80'
+  },
+  {
+    id: 2, name: 'Kapeng Tablea', price: 145, cat: 'hot',
+    img: 'https://upload.wikimedia.org/wikipedia/commons/c/c7/Sikwate.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original'
+  },
+  {
+    id: 3, name: 'Café Americano', price: 110, cat: 'hot',
+    img: 'https://i.blogs.es/139e0f/cafe-americano2/840_560.jpeg'
+  },
+  {
+    id: 4, name: 'Barako Affogato', price: 170, cat: 'hot',
+    img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQQJH9bEmIdVSbCv-HsWa9glsS_ZAYuXKLIPg&s'
+  },
+  // ── COLD DRINKS ──
+  {
+    id: 5, name: 'Ube Macchiato', price: 185, cat: 'cold',
+    img: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=400&h=220&q=80'
+  },
+  {
+    id: 6, name: 'Calamansi Cold Brew', price: 155, cat: 'cold',
+    img: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=400&h=220&q=80'
+  },
+  {
+    id: 7, name: 'Salted Caramel Frappe', price: 175, cat: 'cold',
+    img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTbGZjNml4ZJZ_Ese4i6G2g7zx-lot_HO4YVg&s'
+  },
+  {
+    id: 8, name: 'Mango Graham Shake', price: 160, cat: 'cold',
+    img: 'https://snapcalorie-webflow-website.s3.us-east-2.amazonaws.com/media/food_pics_v2/medium/mango_graham_shake.jpg'
+  },
+  // ── FOOD & PASTRY ──
+  {
+    id: 9, name: 'Turon à la Mode', price: 155, cat: 'food',
+    img: 'https://www.nestlegoodnes.com/ph/sites/default/files/styles/1_91_1_1200px_width_metatag/public/srh_recipes/59b954abc79b179d6b5f0bb016d7a2e3.jpg.png?itok=gpFz1mqy'
+  },
+  {
+    id: 10, name: 'Ensaymada', price: 85, cat: 'food',
+    img: 'https://curiousflavors.com/wp-content/uploads/2023/11/Untitled-design-2023-11-20T110145.001.jpg'
+  },
+  {
+    id: 11, name: 'Pandesal & Kesong Puti', price: 95, cat: 'food',
+    img: 'https://64.media.tumblr.com/7911888d8f1af583f194df90cda875d7/tumblr_n8njpn1w701r0s1tjo1_1280.jpg'
+  },
+  {
+    id: 12, name: 'Champorado', price: 125, cat: 'food',
+    img: 'https://bitesbybianca.com/wp-content/uploads/2026/02/champorado-7-scaled.jpg'
+  }
+];
+
+let orders       = [];   // { id, name, price, qty }
+let activeCat    = 'all';
+let searchQuery  = '';
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleString('en-PH', { weekday:'short', month:'short', day:'numeric',
+                                   hour:'2-digit', minute:'2-digit' });
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+/* MENU RENDERING */
+function filteredItems() {
+  return MENU.filter(item => {
+    const catOk    = activeCat === 'all' || item.cat === activeCat;
+    const searchOk = item.name.toLowerCase().includes(searchQuery.toLowerCase());
+    return catOk && searchOk;
+  });
+}
+
+function renderMenu() {
+  const grid  = document.getElementById('menu-grid');
+  const items = filteredItems();
+
+  document.getElementById('item-count').textContent = `${items.length} item${items.length !== 1 ? 's' : ''}`;
+
+  grid.innerHTML = '';
+
+  if (!items.length) {
+    const p = document.createElement('p');
+    p.className = 'no-results';
+    p.textContent = 'No items match your search.';
+    grid.appendChild(p);
+    return;
+  }
+
+  items.forEach(item => {
+    // card element
+    const card = document.createElement('div');
+    card.className = 'menu-card';
+
+    // image
+    const img = document.createElement('img');
+    img.src   = item.img;
+    img.alt   = item.name;
+    img.loading = 'lazy';
+
+    // body
+    const body = document.createElement('div');
+    body.className = 'card-body';
+
+    const name = document.createElement('div');
+    name.className = 'card-name';
+    name.textContent = item.name;
+
+    const price = document.createElement('div');
+    price.className = 'card-price';
+    price.textContent = `₱${item.price.toLocaleString()}`;
+
+    const qtyInput = document.createElement('input');
+    qtyInput.type        = 'number';
+    qtyInput.className   = 'card-qty';
+    qtyInput.id          = `qty-${item.id}`;
+    qtyInput.placeholder = 'Qty';
+    qtyInput.min         = '1';
+    qtyInput.value       = '';
+
+    const btn = document.createElement('button');
+    btn.className   = 'add-btn';
+    btn.textContent = 'Add to order';
+    btn.addEventListener('click', () => {
+      const qty = parseInt(qtyInput.value) || 1;
+      if (qty < 1) return;
+      addToOrder(item.id, qty);
+      qtyInput.value = '';
+    });
+
+    body.append(name, price, qtyInput, btn);
+    card.append(img, body);
+    grid.appendChild(card);
+  });
+}
+
+/* ORDER LOGIC */
+function addToOrder(id, qty) {
+  const existing = orders.find(o => o.id === id);
+  if (existing) {
+    existing.qty += qty;
+  } else {
+    const item = MENU.find(m => m.id === id);
+    orders.push({ id, name: item.name, price: item.price, qty });
+  }
+  renderOrder();
+}
+
+function removeFromOrder(id) {
+  orders = orders.filter(o => o.id !== id);
+  renderOrder();
+}
+
+function adjustQty(id, delta) {
+  const item = orders.find(o => o.id === id);
+  if (!item) return;
+  item.qty += delta;
+  if (item.qty <= 0) { removeFromOrder(id); return; }
+  renderOrder();
+}
+
+function getTotal() {
+  return orders.reduce((s, o) => s + o.price * o.qty, 0);
+}
+
+function renderOrder() {
+  const list = document.getElementById('order-list');
+  list.innerHTML = '';
+
+  if (!orders.length) {
+    const p = document.createElement('p');
+    p.className = 'order-empty';
+    p.innerHTML = 'No items yet.<br/>Add from the menu.';
+    list.appendChild(p);
+    document.getElementById('total').textContent = '₱0';
+    document.getElementById('change-info').textContent = '';
+    document.getElementById('change-info').className = 'change-info';
+    return;
+  }
+
+  orders.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'order-item';
+
+    // top row: name + remove
+    const top = document.createElement('div');
+    top.className = 'oi-top';
+
+    const namEl = document.createElement('span');
+    namEl.className = 'oi-name';
+    namEl.textContent = item.name;
+
+    const remBtn = document.createElement('button');
+    remBtn.className = 'oi-remove';
+    remBtn.textContent = '✕';
+    remBtn.title = 'Remove item';
+    remBtn.addEventListener('click', () => removeFromOrder(item.id));
+
+    top.append(namEl, remBtn);
+
+    // bottom row: qty controls + subtotal
+    const bot = document.createElement('div');
+    bot.className = 'oi-bottom';
+
+    const qtyCtrl = document.createElement('div');
+    qtyCtrl.className = 'qty-controls';
+
+    const minusBtn = document.createElement('button');
+    minusBtn.className = 'qty-btn';
+    minusBtn.textContent = '−';
+    minusBtn.addEventListener('click', () => adjustQty(item.id, -1));
+
+    const qtyLbl = document.createElement('span');
+    qtyLbl.className = 'qty-label';
+    qtyLbl.textContent = `Qty: ${item.qty}`;
+
+    const plusBtn = document.createElement('button');
+    plusBtn.className = 'qty-btn';
+    plusBtn.textContent = '+';
+    plusBtn.addEventListener('click', () => adjustQty(item.id, 1));
+
+    qtyCtrl.append(minusBtn, qtyLbl, plusBtn);
+
+    const sub = document.createElement('span');
+    sub.className = 'oi-sub';
+    sub.textContent = `₱${(item.price * item.qty).toLocaleString()}`;
+
+    bot.append(qtyCtrl, sub);
+    div.append(top, bot);
+    list.appendChild(div);
+  });
+
+  const total = getTotal();
+  document.getElementById('total').textContent = `₱${total.toLocaleString()}`;
+  updateChange();
+}
+
+/* CHANGE CALCULATION */
+function updateChange() {
+  const total = getTotal();
+  const paid  = parseFloat(document.getElementById('amount').value) || 0;
+  const el    = document.getElementById('change-info');
+
+  if (!orders.length || paid <= 0) {
+    el.textContent = '';
+    el.className   = 'change-info';
+    return;
+  }
+
+  const diff = paid - total;
+  if (diff >= 0) {
+    el.textContent = `Change: ₱${diff.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+    el.className   = 'change-info ok';
+  } else {
+    el.textContent = `Short by ₱${Math.abs(diff).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+    el.className   = 'change-info low';
+  }
+}
+
+document.getElementById('amount').addEventListener('input', updateChange);
+
+/* PAY BUTTON */
+document.getElementById('pay-btn').addEventListener('click', () => {
+  if (!orders.length) {
+    alert('No items in the order!');
+    return;
+  }
+  const total = getTotal();
+  const paid  = parseFloat(document.getElementById('amount').value) || 0;
+  if (paid < total) {
+    alert(`Please enter at least ₱${total.toLocaleString()} to proceed.`);
+    return;
+  }
+  openReceipt(paid);
+});
+
+/* CLEAR BUTTON */
+document.getElementById('clear-btn').addEventListener('click', () => {
+  if (!orders.length) return;
+  if (confirm('Clear all ordered items?')) {
+    orders = [];
+    document.getElementById('amount').value = '';
+    renderOrder();
+  }
+});
+
+/* RECEIPT MODAL */
+function openReceipt(paid) {
+  const total  = getTotal();
+  const change = paid - total;
+  const now    = new Date();
+
+  // date-time
+  document.getElementById('r-dt').textContent =
+    now.toLocaleString('en-PH', { dateStyle: 'long', timeStyle: 'short' });
+
+  // items
+  const itemsEl = document.getElementById('r-items');
+  itemsEl.innerHTML = '';
+  orders.forEach(o => {
+    const row = document.createElement('div');
+    row.className = 'r-item';
+    row.innerHTML = `<span>${o.name} × ${o.qty}</span><span>₱${(o.price * o.qty).toLocaleString()}</span>`;
+    itemsEl.appendChild(row);
+  });
+
+  // totals
+  document.getElementById('r-totals').innerHTML = `
+    <div class="r-trow big"><span>TOTAL</span><span>₱${total.toLocaleString()}</span></div>
+    <div class="r-trow"><span>Cash</span><span>₱${paid.toLocaleString()}</span></div>
+    <div class="r-trow"><span>Change</span><span>₱${change.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</span></div>
+  `;
+
+  document.getElementById('modal').classList.add('open');
+}
+
+document.getElementById('close-modal').addEventListener('click', () => {
+  document.getElementById('modal').classList.remove('open');
+  // reset after successful payment
+  orders = [];
+  document.getElementById('amount').value = '';
+  renderOrder();
+});
+
+/* CATEGORY TABS */
+document.getElementById('tabs').addEventListener('click', e => {
+  const btn = e.target.closest('.tab');
+  if (!btn) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  activeCat = btn.dataset.cat;
+  renderMenu();
+});
+
+/* SEARCH */
+document.getElementById('search').addEventListener('input', e => {
+  searchQuery = e.target.value;
+  renderMenu();
+});
+
+/* INIT */
+renderMenu();
+renderOrder();
+</script>
+</body>
+</html>
